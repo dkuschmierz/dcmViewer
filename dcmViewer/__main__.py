@@ -6,6 +6,7 @@ from PySide6.QtCore import QSignalBlocker, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -23,9 +24,11 @@ from PySide6.QtWidgets import (
 )
 
 from .chart import Chart
+from .compare import Comparison
 from .data import KINDS, Grid, label, summary
 from .details import Details
 from .entries import AddEntry, without_entry
+from .theme import STYLE, TEAL, icon
 
 
 def heading(text):
@@ -33,7 +36,7 @@ def heading(text):
     widget.setTextFormat(Qt.PlainText)
     widget.setWordWrap(True)
     widget.setTextInteractionFlags(Qt.TextSelectableByMouse)
-    widget.setStyleSheet("font-size: 18px; font-weight: bold")
+    widget.setObjectName("heading")
     return widget
 
 
@@ -42,43 +45,84 @@ class Viewer(QMainWindow):
         super().__init__()
         self.setWindowTitle("dcmViewer")
         self.resize(1280, 780)
+        self.setStyleSheet(STYLE)
         body = QWidget()
+        body.setObjectName("workspace")
         self.setCentralWidget(body)
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(18, 16, 18, 12)
+        layout.setContentsMargins(18, 16, 18, 8)
+        layout.setSpacing(12)
         top = QHBoxLayout()
         layout.addLayout(top)
         self.search = QLineEdit(placeholderText="Filter entries…", clearButtonEnabled=True)
+        self.search.addAction(icon("search"), QLineEdit.LeadingPosition)
         self.search.setMinimumWidth(240)
         top.addWidget(self.search, 1)
+        self.comparison = None
+        self.only_diff = QCheckBox("Differences only")
+        self.only_diff.hide()
+        self.only_diff.toggled.connect(lambda: self.filter_rows(self.search.text()))
+        top.addWidget(self.only_diff)
+        self.compare_button = QPushButton("Compare…")
+        self.compare_button.setEnabled(False)
+        self.compare_button.clicked.connect(self.choose_comparison)
+        self.exit_button = QPushButton("Close comparison")
+        self.exit_button.clicked.connect(self.end_comparison)
+        self.exit_button.hide()
         open_button = QPushButton("Open DCM…")
         open_button.clicked.connect(self.choose)
         self.save_button = QPushButton("Save")
         self.save_button.setEnabled(False)
         self.save_button.clicked.connect(self.save)
-        for button in (open_button, self.save_button):
-            button.setStyleSheet("""
-                QPushButton { background: #08777d; color: white; padding: 8px 18px; border-radius: 5px; }
-                QPushButton:pressed { background: #065b60; }
-                QPushButton:disabled { background: #647d80; }
-            """)
+        open_button.setObjectName("primary")
+        open_button.setIcon(icon("open", "white"))
+        self.save_button.setIcon(icon("save"))
+        self.compare_button.setIcon(icon("compare"))
+        self.exit_button.setIcon(icon("close"))
+        for button in (self.exit_button, open_button, self.compare_button, self.save_button):
             top.addWidget(button, 0, Qt.AlignVCenter)
         self.save_button.setMinimumWidth(open_button.sizeHint().width())
-        QShortcut(QKeySequence.Save, self, activated=self.save)
+        self.save_shortcut = QShortcut(QKeySequence.Save, self, activated=self.save)
         QShortcut(QKeySequence.Open, self, activated=self.choose)
         QShortcut(QKeySequence.Find, self, activated=self.search.setFocus)
 
-        splitter = QSplitter()
+        self.welcome = QWidget()
+        intro = QVBoxLayout(self.welcome)
+        intro.setSpacing(14)
+        intro.addStretch()
+        symbol = QLabel()
+        symbol.setPixmap(icon("graph", TEAL).pixmap(48, 48))
+        intro.addWidget(symbol, 0, Qt.AlignCenter)
+        intro.addWidget(heading("Open a calibration file"), 0, Qt.AlignCenter)
+        hint = QLabel("Explore values, plot curves and maps, or compare two DCM files.")
+        hint.setObjectName("muted")
+        intro.addWidget(hint, 0, Qt.AlignCenter)
+        start = QPushButton("Choose file…")
+        start.setObjectName("primary")
+        start.clicked.connect(self.choose)
+        intro.addWidget(start, 0, Qt.AlignCenter)
+        intro.addStretch()
+        layout.addWidget(self.welcome, 1)
+        self.editor = splitter = QSplitter()
+        splitter.hide()
+        splitter.setHandleWidth(14)
         layout.addWidget(splitter, 1)
         self.table = QTreeView()
         browser = QWidget()
         browser_layout = QVBoxLayout(browser)
         browser_layout.setContentsMargins(0, 0, 0, 0)
+        self.filename = heading("")
+        browser_layout.addWidget(self.filename)
         browser_layout.addWidget(self.table)
+        self.table.header().setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.table.setIndentation(16)
         actions = QHBoxLayout()
         browser_layout.addLayout(actions)
         self.add_button = QPushButton("Add entry…")
         self.remove_button = QPushButton("Remove entry")
+        self.add_button.setIcon(icon("add"))
+        self.remove_button.setIcon(icon("remove"))
+        self.remove_button.setObjectName("remove")
         self.add_button.clicked.connect(self.add_entry)
         self.remove_button.clicked.connect(self.remove_entry)
         for action in (self.add_button, self.remove_button):
@@ -105,12 +149,13 @@ class Viewer(QMainWindow):
         splitter.addWidget(panel)
         splitter.setSizes([620, 620])
         details = QVBoxLayout(panel)
+        details.setContentsMargins(0, 0, 0, 0)
         self.title = heading("Open a DCM file to explore its entries")
         details.addWidget(self.title)
         self.tabs = QTabWidget()
         details.addWidget(self.tabs)
         self.tabs.hide()
-        details.addStretch()
+
         details.setStretch(1, 1)
         self.total = 0
         self.count = QLabel()
@@ -158,6 +203,8 @@ class Viewer(QMainWindow):
         self.modified.clear()
         self.removed = 0
         self.path = target
+        self.filename.setText(target.name)
+        self.filename.setToolTip(str(target))
         self.setWindowTitle(f"{target.name}[*] — dcmViewer")
         self.setWindowModified(False)
         self.statusBar().showMessage(f"Saved {target}", 5000)
@@ -182,9 +229,7 @@ class Viewer(QMainWindow):
         else:
             event.ignore()
 
-    def load(self, path):
-        if not self.can_leave():
-            return
+    def read_file(self, path):
         try:
             try:
                 encoding = "utf-8"
@@ -196,12 +241,74 @@ class Viewer(QMainWindow):
             QMessageBox.warning(self, "Cannot open DCM", str(error))
             return
 
+        return doc, encoding
+
+    def choose_comparison(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Compare with", str(self.path.parent), "DCM files (*.dcm *.DCM);;All files (*)"
+        )
+        if path:
+            self.compare(path)
+
+    def compare(self, path):
+        self.commit_editor()
+        result = self.read_file(path)
+        if result is None:
+            return
+        if self.comparison is None:
+            self.original_search = self.search.text()
+            self.original_count = self.count.text()
+            self.editor.hide()
+            self.only_diff.setChecked(False)
+            self.only_diff.show()
+            self.exit_button.show()
+            self.save_button.hide()
+            self.save_shortcut.setEnabled(False)
+            with QSignalBlocker(self.search):
+                self.search.clear()
+        else:
+            self.comparison.hide()
+            self.comparison.deleteLater()
+        self.comparison = Comparison(self.doc, result[0], (self.path, Path(path)))
+        self.centralWidget().layout().addWidget(self.comparison, 1)
+        self.filter_rows(self.search.text())
+        self.statusBar().showMessage("Read-only comparison  ·  Amber: changed    Green: added    Red: removed")
+
+    def end_comparison(self):
+        if self.comparison is None:
+            return
+        self.comparison.hide()
+        self.comparison.deleteLater()
+        self.comparison = None
+        self.only_diff.hide()
+        self.exit_button.hide()
+        self.save_button.show()
+        self.save_shortcut.setEnabled(True)
+        self.editor.show()
+        with QSignalBlocker(self.search):
+            self.search.setText(self.original_search)
+        self.count.setText(self.original_count)
+        self.update_dirty()
+
+    def load(self, path):
+        if not self.can_leave():
+            return
+        result = self.read_file(path)
+        if result is None:
+            return
+        self.end_comparison()
+        doc, encoding = result
         self.search.clear()
         self.doc, self.path, self.encoding = doc, Path(path), encoding
+        self.compare_button.setEnabled(True)
         self.modified = set()
         self.baseline = {}
         self.removed = 0
         self.statusBar().clearMessage()
+        self.welcome.hide()
+        self.editor.show()
+        self.filename.setText(self.path.name)
+        self.filename.setToolTip(str(self.path))
         self.setWindowTitle(f"{self.path.name}[*] — dcmViewer")
         self.setWindowModified(False)
         self.save_button.setEnabled(True)
@@ -238,7 +345,7 @@ class Viewer(QMainWindow):
         self.table.setRootIsDecorated(bool(groups))
         self.proxy.setSourceModel(model)
         self.model = model
-        for column, width in enumerate([260, 110, 125, 70, 200, 300]):
+        for column, width in enumerate([265, 105, 123, 65, 200, 300]):
             self.table.setColumnWidth(column, width)
         self.filter_rows(self.search.text())
         if focus is not None:
@@ -297,6 +404,12 @@ class Viewer(QMainWindow):
         self.statusBar().showMessage(f"{count} unsaved changes" if count else "")
 
     def filter_rows(self, text):
+        if self.comparison is not None:
+            view = self.comparison
+            view.apply_filter(text, self.only_diff.isChecked())
+            changed = sum(bool(pair.status) for pair in view.pairs)
+            self.count.setText(f"{len(view.visible)} of {len(view.pairs)} entries  ·  {changed} differences")
+            return
         self.proxy.setFilterFixedString(text)
         count = self.proxy.rowCount()
         if self.table.rootIsDecorated():
@@ -345,7 +458,6 @@ class Viewer(QMainWindow):
                 | QTableView.SelectedClicked
             )
             if isinstance(entry, dcm.Parameter):
-                table.setStyleSheet("font-size: 18px")
                 table.verticalHeader().setDefaultSectionSize(46)
             if grid.cols <= 3:
                 table.horizontalHeader().setStretchLastSection(True)
@@ -356,6 +468,8 @@ class Viewer(QMainWindow):
         metadata.changed.connect(lambda key: self.edited(entry, key))
         metadata.invalid.connect(lambda message: self.statusBar().showMessage(message, 6000))
         self.tabs.addTab(metadata, "Details")
+        for i in range(self.tabs.count()):
+            self.tabs.setTabIcon(i, icon(self.tabs.tabText(i).split()[0].lower()))
 
     def mark(self, entry, dirty):
         name = self.rows[entry][0]
@@ -420,6 +534,8 @@ def main():
     viewer.show()
     if len(sys.argv) > 1:
         viewer.load(sys.argv[1])
+        if len(sys.argv) > 2 and viewer.compare_button.isEnabled():
+            viewer.compare(sys.argv[2])
     return app.exec()
 
 

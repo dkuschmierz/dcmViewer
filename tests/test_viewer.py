@@ -359,3 +359,115 @@ def test_all_entry_types_round_trip(viewer):
         group = result.functions if isinstance(entry, dcm.Function) else result
         assert type(group[entry.name]) is type(entry)
         assert str(group[entry.name]) == str(entry)
+
+
+def test_comparison(viewer, tmp_path):
+    other = dcm.load(viewer.path)
+    other["Fuel"].values[1, 2] = 99
+    other["Idle"].variants["Cold"] = 15
+    other.add(dcm.Parameter("Extra", value=8))
+    path = tmp_path / "other.dcm"
+    other.write(path)
+    viewer.search.setText("torque")
+    viewer.compare(path)
+    view = viewer.comparison
+    assert len(view.visible) == 4
+    viewer.only_diff.click()
+    assert {p.name for p in view.visible} == {"Fuel", "Idle", "Extra"}
+    row = next(i for i, p in enumerate(view.visible) if p.name == "Fuel")
+    view.tables[1].selectRow(row)
+    assert view.tables[0].currentIndex().row() == row
+    for side, tabs in enumerate(view.tabs):
+        grid = tabs.currentWidget().model()
+        assert grid.index(1, 2).data() == ("99" if side else "6")
+        assert grid.index(1, 2).data(Qt.BackgroundRole)
+        assert not grid.index(0, 0).data(Qt.BackgroundRole)
+        assert not grid.index(1, 2).flags() & Qt.ItemIsEditable
+    view.tabs[0].setCurrentIndex(1)
+    assert isinstance(view.tabs[1].currentWidget(), Chart)
+    viewer.search.setText("idle")
+    assert view.current.status == "Variants"
+    assert view.tabs[0].currentWidget().model().findItems("Variant · Cold")[0].background().color().isValid()
+    viewer.search.setText("extra")
+    assert view.current.status == "Added"
+    assert "missing" in view.tabs[0].currentWidget().text()
+    viewer.search.setText("torque")
+    assert not view.visible and view.current is None
+    viewer.exit_button.click()
+    assert viewer.comparison is None
+    assert viewer.search.text() == "torque"
+    assert viewer.title.text() == "Torque"
+    assert not viewer.isWindowModified()
+
+
+def test_compare_duplicates_and_in_memory_edits(viewer, tmp_path):
+    path = tmp_path / "duplicates.dcm"
+    doc = dcm.DcmDocument([dcm.Parameter("Speed", value=v) for v in (1, 2)])
+    doc.add(dcm.Function("Speed", "1"))
+    doc.write(path)
+    viewer.load(path)
+    viewer.table.setCurrentIndex(viewer.proxy.index(2, 0))
+    grid = viewer.tabs.widget(0).model()
+    grid.setData(grid.index(0, 0), "17")
+    viewer.compare(path)
+    viewer.only_diff.click()
+    assert len(viewer.comparison.visible) == 1
+    assert [e.value for e in viewer.comparison.current.entries] == [17, 2]
+    viewer.compare(tmp_path / "test.dcm")
+    assert sum(p.status == "Removed" for p in viewer.comparison.visible) == 3
+    viewer.end_comparison()
+    assert viewer.isWindowModified()
+    assert viewer.selected_entry().value == 17
+
+
+def test_compare_map_coordinates_and_identical_files(viewer, tmp_path):
+    viewer.compare(viewer.path)
+    viewer.only_diff.click()
+    assert not viewer.comparison.visible
+    other = dcm.load(viewer.path)
+    other["Fuel"].x[1] = 9
+    path = tmp_path / "axes.dcm"
+    other.write(path)
+    viewer.compare(path)
+    assert viewer.comparison.current.status == "Coordinates"
+    for tabs in viewer.comparison.tabs:
+        grid = tabs.currentWidget().model()
+        assert grid.headerData(1, Qt.Horizontal, Qt.DisplayRole).startswith("Δ")
+        assert not grid.headerData(0, Qt.Horizontal, Qt.DisplayRole).startswith("Δ")
+
+
+@pytest.mark.parametrize("name", ["Torque", "Fuel"])
+def test_graph_overlay(viewer, tmp_path, name):
+    from PySide6.QtWidgets import QCheckBox
+
+    from dcmViewer.chart import OverlayWindow
+
+    other = dcm.load(viewer.path)
+    other[name].values.flat[0] = 15
+    other[name].unit = "bar"
+    path = tmp_path / "comparison.dcm"
+    other.write(path)
+    viewer.compare(path)
+    viewer.search.setText(name)
+    tabs = viewer.comparison.tabs
+    tabs[1].setCurrentIndex(1)
+    for panel in tabs:
+        action = next(a for a in panel.currentWidget().toolbar.actions() if a.text() == "Overlay")
+    action.trigger()
+    window = viewer.findChild(OverlayWindow)
+    assert window.isVisible()
+    window.canvas.draw()
+    ax = window.canvas.figure.axes[0]
+    artists = ax.lines if name == "Torque" else ax.collections
+    assert len(artists) == 2
+    assert "bar" in (ax.get_ylabel() if name == "Torque" else ax.get_zlabel())
+    if name == "Torque":
+        assert artists[1].get_ydata()[0] == 15
+    window.findChildren(QCheckBox)[0].click()
+    assert not artists[0].get_visible() and artists[1].get_visible()
+    viewer.search.setText("Idle")
+    assert name in window.windowTitle()
+    window.toggle()
+    assert window.isFullScreen()
+    window.reject()
+    window.close()

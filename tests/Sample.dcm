@@ -102,13 +102,13 @@ KENNFELD characteristicMap 6 2
   EINHEIT_X     "°C"
   EINHEIT_Y     "m/s"
   EINHEIT_W     "bar"
-*SSTX DISTRIBUTION X
-*SSTY DISTRIBUTION Y
+*SSTX   DISTRIBUTION X
+*SSTY   DISTRIBUTION Y
   ST/X          1.0 2.0 3.0 4.0 5.0 6.0
-  ST/Y          1.0 
+  ST/Y          1.0
   WERT          0.0 0.4 0.8 1.0 1.4 1.8
-  ST/Y          2.0 
-  WERT          1.0 2.0 3.0 2.0 3.0 4.0
+  ST/Y          2.0
+  WERT          2 3 4 2.0 6 8
 END
   
 FESTKENNFELD fixedCharacteristicMap 6 2

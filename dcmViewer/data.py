@@ -88,13 +88,20 @@ class Grid(QAbstractTableModel):
 
     def data(self, index, role):
         if index.isValid() and role in (Qt.DisplayRole, Qt.ToolTipRole, Qt.EditRole):
-            row, col = index.row(), index.column()
-            if self.columns is not None:
-                vector, pos = self.columns[col], row
-            else:
-                vector, pos = self.matrix[row], col
-            if pos < len(vector):
-                return str(vector[pos])
+            value = self.cell(index.row(), index.column())
+            if value is not None:
+                return str(value)
+
+    def cell(self, row, col):
+        if row >= self.rows or col >= self.cols:
+            return None
+        if self.columns is not None:
+            vector, pos = self.columns[col], row
+        else:
+            vector, pos = self.matrix[row], col
+        if pos < len(vector):
+            return vector[pos]
+        return None
 
     def flags(self, index):
         flags = super().flags(index)

@@ -23,7 +23,10 @@ class Details(QScrollArea):
         self.entry = entry
         self.setWidgetResizable(True)
         body = QWidget()
+        body.setObjectName("form")
         self.form = QFormLayout(body)
+        self.form.setContentsMargins(16, 16, 16, 16)
+        self.form.setSpacing(10)
         self.form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         self.setWidget(body)
         if isinstance(entry, dcm.Function):

@@ -75,11 +75,9 @@ FESTKENNLINIE fixedCharacteristicLine 6
   DISPLAYNAME   FixedCharacteristicLineDisplayname
   EINHEIT_X     "s"
   EINHEIT_W     "°"
-  *SSTX DISTRIBUTION X
-  ST/X          0.0 1.0 2.0
-  ST/X          3.0 4.0 5.0 
-  WERT          45.0 90.0 135.0
-  WERT          180.0 225.0 270.0
+*SSTX   DISTRIBUTION X
+  ST/X          0.0 1.0 2.0 3.0 4.0 5.0
+  WERT          45.0 90.0 135.0 180.0 300 350
 END
 
 GRUPPENKENNLINIE groupCharacteristicLine 3
@@ -162,9 +160,11 @@ STUETZSTELLENVERTEILUNG distrib 3
   ST/X          1.0 2.0 3.0
 END
 
-FESTWERTEBLOCK MyNewParameter 3 @ 2
-  LANGNAME      "My Description"
-  FUNKTION      "ParameterFunction"
-  WERT          0 0 0
-  WERT          0 0 0
+FESTWERT textParameter
+  LANGNAME      "Sample text parameter"
+  FUNKTION      ""
+  DISPLAYNAME   ParameterDisplayname
+  EINHEIT_W     "-"
+  TEXT          "ParameterA"
+  VAR           VariantA="ParameterB"
 END
