@@ -5,15 +5,27 @@ import dcmReader as dcm
 from PySide6.QtCore import QSignalBlocker, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QMessageBox, QStyle, QPushButton, QSplitter, QTableView, QTabWidget, QTreeView,
-    QVBoxLayout, QWidget,
+    QApplication,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QSplitter,
+    QStyle,
+    QTableView,
+    QTabWidget,
+    QTreeView,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .chart import Chart
+from .data import KINDS, Grid, label, summary
 from .details import Details
 from .entries import AddEntry, without_entry
-from .data import Grid, KINDS, label, summary
 
 
 def heading(text):
@@ -105,8 +117,7 @@ class Viewer(QMainWindow):
         self.statusBar().addPermanentWidget(self.count)
 
     def choose(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open calibration", "",
-                                              "DCM files (*.dcm *.DCM);;All files (*)")
+        path, _ = QFileDialog.getOpenFileName(self, "Open calibration", "", "DCM files (*.dcm *.DCM);;All files (*)")
         if path:
             self.load(path)
 
@@ -121,12 +132,16 @@ class Viewer(QMainWindow):
         self.commit_editor()
         target = self.path
         answer = QMessageBox.question(
-            self, "Save DCM", f"Overwrite the loaded file?\n{target}",
-            QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel, QMessageBox.Cancel)
+            self,
+            "Save DCM",
+            f"Overwrite the loaded file?\n{target}",
+            QMessageBox.Yes | QMessageBox.No | QMessageBox.Cancel,
+            QMessageBox.Cancel,
+        )
         if answer == QMessageBox.No:
             filename, _ = QFileDialog.getSaveFileName(
-                self, "Save DCM as", str(target.with_name(target.stem + "_edited.dcm")),
-                "DCM files (*.dcm)")
+                self, "Save DCM as", str(target.with_name(target.stem + "_edited.dcm")), "DCM files (*.dcm)"
+            )
             if not filename:
                 return False
             target = Path(filename)
@@ -153,8 +168,12 @@ class Viewer(QMainWindow):
         if not self.isWindowModified():
             return True
         answer = QMessageBox.question(
-            self, "Unsaved changes", f"Save changes to {self.path.name}?",
-            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
+            self,
+            "Unsaved changes",
+            f"Save changes to {self.path.name}?",
+            QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel,
+            QMessageBox.Save,
+        )
         return answer == QMessageBox.Discard or (answer == QMessageBox.Save and self.save())
 
     def closeEvent(self, event):
@@ -192,15 +211,13 @@ class Viewer(QMainWindow):
     def rebuild(self, focus=None):
         doc = self.doc
         model = QStandardItemModel()
-        model.setHorizontalHeaderLabels(["Name", "Type", "Value / shape", "Unit",
-                                         "Function", "Description"])
+        model.setHorizontalHeaderLabels(["Name", "Type", "Value / shape", "Unit", "Function", "Description"])
         root = model.invisibleRootItem()
         groups = {}
         rows = {}
         for entry in (*doc.functions, *doc):
             unit = entry.unit_x if isinstance(entry, dcm.Distribution) else getattr(entry, "unit", "")
-            fields = (entry.name, KINDS[type(entry)], summary(entry), unit,
-                      entry.function, entry.description)
+            fields = (entry.name, KINDS[type(entry)], summary(entry), unit, entry.function, entry.description)
             items = [QStandardItem(field or "") for field in fields]
             for item in items:
                 item.setToolTip(item.text())
@@ -257,8 +274,10 @@ class Viewer(QMainWindow):
         message = f"Remove {KINDS[type(entry)]} “{entry.name}” from this DCM?"
         if assigned:
             message += f"\nThe {len(assigned)} assigned entries will be kept and unassigned."
-        if QMessageBox.question(self, "Remove entry", message,
-                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if (
+            QMessageBox.question(self, "Remove entry", message, QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            != QMessageBox.Yes
+        ):
             return
         self.doc = without_entry(self.doc, entry)
         for child in assigned:
@@ -319,8 +338,12 @@ class Viewer(QMainWindow):
             grid.setParent(table)
             table.setModel(grid)
             table.setAlternatingRowColors(True)
-            table.setEditTriggers(QTableView.DoubleClicked | QTableView.EditKeyPressed
-                                  | QTableView.AnyKeyPressed | QTableView.SelectedClicked)
+            table.setEditTriggers(
+                QTableView.DoubleClicked
+                | QTableView.EditKeyPressed
+                | QTableView.AnyKeyPressed
+                | QTableView.SelectedClicked
+            )
             if isinstance(entry, dcm.Parameter):
                 table.setStyleSheet("font-size: 18px")
                 table.verticalHeader().setDefaultSectionSize(46)
@@ -373,7 +396,7 @@ class Viewer(QMainWindow):
         if key == "function":
             self.regroup(entry)
         unit = entry.unit_x if isinstance(entry, dcm.Distribution) else getattr(entry, "unit", None)
-        for item, text in zip(row[2:], (summary(entry), unit, entry.function, entry.description)):
+        for item, text in zip(row[2:], (summary(entry), unit, entry.function, entry.description), strict=True):
             if item.text() != (text or ""):
                 item.setText(text or "")
                 item.setToolTip(item.text())

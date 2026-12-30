@@ -1,10 +1,10 @@
 import dcmReader as dcm
 import numpy as np
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from matplotlib.figure import Figure
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QWidget
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
-from matplotlib.figure import Figure
 
 from .data import label
 
@@ -22,9 +22,9 @@ def draw(fig, entry):
         ax = fig.add_subplot(projection="3d")
         xx, yy = np.meshgrid(x, y)
         if min(values.shape) > 1:
-            artist = ax.plot_surface(xx, yy, values, cmap="viridis",
-                                     edgecolor="#18335450", linewidth=0.45,
-                                     rcount=150, ccount=150)
+            artist = ax.plot_surface(
+                xx, yy, values, cmap="viridis", edgecolor="#18335450", linewidth=0.45, rcount=150, ccount=150
+            )
         else:
             artist = ax.scatter(xx, yy, values, c=values.ravel(), cmap="viridis")
             ax.plot(xx.ravel(), yy.ravel(), values.ravel(), color="#147e89")
@@ -33,8 +33,16 @@ def draw(fig, entry):
         fig.colorbar(artist, ax=ax, shrink=0.62, pad=0.12, label=value_label)
     else:
         ax = fig.add_subplot()
-        ax.plot(x, values, color="#087f85", linewidth=2.2, marker="o",
-                markeredgecolor="white", markersize=7, markevery=max(1, len(x)//150))
+        ax.plot(
+            x,
+            values,
+            color="#087f85",
+            linewidth=2.2,
+            marker="o",
+            markeredgecolor="white",
+            markersize=7,
+            markevery=max(1, len(x) // 150),
+        )
         ax.set_ylabel(value_label)
         ax.grid(color="#e0e8ef")
         ax.spines[["top", "right"]].set_visible(False)

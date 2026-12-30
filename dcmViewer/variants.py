@@ -2,10 +2,20 @@
 
 import math
 
-from PySide6.QtCore import QSignalBlocker, Signal, Qt
+from PySide6.QtCore import QSignalBlocker, Qt, Signal
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 
@@ -64,8 +74,7 @@ class Variants(QWidget):
             self.append_row(name, value)
         self.add.clicked.connect(self.add_variant)
         self.delete.clicked.connect(self.delete_variant)
-        self.table.itemSelectionChanged.connect(
-            lambda: self.delete.setEnabled(bool(self.table.selectedItems())))
+        self.table.itemSelectionChanged.connect(lambda: self.delete.setEnabled(bool(self.table.selectedItems())))
         self.table.cellChanged.connect(self.edit_cell)
 
     def append_row(self, name, value):

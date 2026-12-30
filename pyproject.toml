@@ -1,15 +1,46 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "dcmViewer"
 version = "0.1.0"
+description = "View and edit automotive DCM calibration files with Qt"
+readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+authors = [{name="Dominic Kuschmierz", email="dominic@kuschmierz.org"}]
 dependencies = ["dcmReader>=1.0", "PySide6-Essentials>=6.5", "matplotlib>=3.9", "numpy>=1.23"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.optional-dependencies]
+dev = ["pytest","pytest-cov","hypothesis","ruff","mypy","build","twine"]
+
+[project.urls]
+Homepage = "https://github.com/dkuschmierz/dcmViewer"
+Issues = "https://github.com/dkuschmierz/dcmViewer/issues"
 
 [project.gui-scripts]
 dcmViewer = "dcmViewer.__main__:main"
 
 [tool.setuptools]
 packages = ["dcmViewer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E","F","I","B","UP"]
+
+[tool.mypy]
+ignore_missing_imports = true

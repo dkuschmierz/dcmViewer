@@ -3,9 +3,13 @@
 import dcmReader as dcm
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
-    QCompleter, QFormLayout, QLineEdit, QPlainTextEdit, QScrollArea, QWidget,
+    QCompleter,
+    QFormLayout,
+    QLineEdit,
+    QPlainTextEdit,
+    QScrollArea,
+    QWidget,
 )
-
 
 from .variants import Variants
 
@@ -33,8 +37,10 @@ class Details(QScrollArea):
         if functions:
             function.setCompleter(QCompleter(list(functions), function))
         for key, title in (
-            ("unit_x", "X unit"), ("unit_y", "Y unit"),
-            ("unit_values", "Value unit"), ("x_mapping", "X mapping"),
+            ("unit_x", "X unit"),
+            ("unit_y", "Y unit"),
+            ("unit_values", "Value unit"),
+            ("x_mapping", "X mapping"),
             ("y_mapping", "Y mapping"),
         ):
             if hasattr(entry, key):

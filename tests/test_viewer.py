@@ -1,10 +1,11 @@
 import os
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import dcmReader as dcm
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QLineEdit
+from PySide6.QtWidgets import QApplication, QFileDialog, QLineEdit, QMessageBox
 
 from dcmViewer.__main__ import Viewer
 from dcmViewer.chart import Chart, PlotWindow
@@ -249,7 +250,6 @@ def test_variant_table(viewer, monkeypatch):
         buttons.button(QDialogButtonBox.Ok).click()
         if dialog.isVisible():
             dialog.reject()
-
 
     add("Cold", "1.5", "Number")
     assert table.rowCount() == 1 and panel.delete.isEnabled()

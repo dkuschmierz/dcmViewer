@@ -1,0 +1,2 @@
+include tests/Sample.dcm
+include tests/test_viewer.py

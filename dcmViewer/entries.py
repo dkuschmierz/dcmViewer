@@ -3,7 +3,13 @@
 import dcmReader as dcm
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QSpinBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QLabel,
+    QLineEdit,
+    QSpinBox,
 )
 
 from .data import KINDS
@@ -54,9 +60,14 @@ class AddEntry(QDialog):
             spin.setRange(1, 1000000)
         self.columns.setValue(2)
         for title, field in (
-            ("Name", self.name), ("Type", self.kind), ("Function", self.function),
-            ("Initial value", self.value), ("X coordinates", self.x),
-            ("Y coordinates", self.y), ("Columns", self.columns), ("Rows", self.rows),
+            ("Name", self.name),
+            ("Type", self.kind),
+            ("Function", self.function),
+            ("Initial value", self.value),
+            ("X coordinates", self.x),
+            ("Y coordinates", self.y),
+            ("Columns", self.columns),
+            ("Rows", self.rows),
         ):
             self.form.addRow(title, field)
         self.error = QLabel()

@@ -2,10 +2,22 @@ import dcmReader as dcm
 import numpy as np
 from PySide6.QtCore import QAbstractTableModel, Qt, Signal
 
-KINDS = {getattr(dcm, name): name for name in (
-    "Parameter", "TextString", "Block", "Curve", "FixedCurve", "GroupCurve",
-    "Map", "FixedMap", "GroupMap", "Distribution", "Function"
-)}
+KINDS = {
+    getattr(dcm, name): name
+    for name in (
+        "Parameter",
+        "TextString",
+        "Block",
+        "Curve",
+        "FixedCurve",
+        "GroupCurve",
+        "Map",
+        "FixedMap",
+        "GroupMap",
+        "Distribution",
+        "Function",
+    )
+}
 
 
 def summary(entry):
