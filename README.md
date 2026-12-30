@@ -1,6 +1,6 @@
 # dcmViewer
 
-A Qt desktop viewer and value editor for automotive DCM calibration files. Requires Python 3.10+ and the dcmReader 1.0 checkout alongside this directory.
+A Qt desktop viewer and value editor for automotive DCM calibration files. Requires Python 3.10+ and dcmReader 1.0.1 or later. The checkout instructions assume a dcmReader checkout alongside this directory.
 
 ## Run from a checkout
 

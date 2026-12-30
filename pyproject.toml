@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{name="Dominic Kuschmierz", email="dominic@kuschmierz.org"}]
-dependencies = ["dcmReader>=1.0", "PySide6-Essentials>=6.5", "matplotlib>=3.9", "numpy>=1.23"]
+dependencies = ["dcmReader>=1.0.1", "PySide6-Essentials>=6.5", "matplotlib>=3.9", "numpy>=1.23"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
